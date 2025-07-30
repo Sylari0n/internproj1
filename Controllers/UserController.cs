@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using api.DTOs.Note;
 using api.DTOs.User;
+using api.Services.Security;
 
 namespace api.Controllers
 {
@@ -18,23 +19,56 @@ namespace api.Controllers
     public class UserController : ControllerBase
     {
         private readonly DBContext _context;
+        private readonly PasswordService _passwordService;
 
-        public UserController(DBContext context)
+        public UserController(DBContext context, PasswordService passwordService)
         {
             _context = context;
+            _passwordService = passwordService;
         }
 
-        [HttpPost]
-        public IActionResult Create([FromBody] UserCreateDto userCreateDto)
+        // [HttpPost]
+        // public IActionResult Create([FromBody] UserCreateDto userCreateDto)
+        // {
+        //     var userModel = userCreateDto.ToUserFromUserCreateDto();
+        //     _context.Users.Add(userModel);
+        //     _context.SaveChanges();
+        //     ///////
+        //     return Ok(userModel);
+        //     ///////
+        // }
+
+
+        // add username uniqueness
+        [HttpPost("register")]
+        public IActionResult Register([FromBody] UserCreateDto userCreateDto)
         {
-            var userModel = userCreateDto.ToUserFromUserCreateDto();
-            _context.Users.Add(userModel);
+            var newUser = userCreateDto.ToUserFromUserCreateDto();
+    
+            newUser.Password = _passwordService.HashPassword(newUser, userCreateDto.Password);
+
+            _context.Users.Add(newUser);
             _context.SaveChanges();
-            ///////
-            return Ok(userModel);
-            ///////
+
+            return Ok("User created!");
         }
 
-        
+        [HttpPost("login")]
+        public IActionResult Login([FromBody] UserLoginDto userLoginDto)
+        {
+            var user = _context.Users.FirstOrDefault(u => u.Username == userLoginDto.Username);
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            bool passValid = _passwordService.VerifyPassword(user, user.Password, userLoginDto.Password);
+            if (!passValid)
+            {
+                return Unauthorized();
+            }
+
+            return Ok("Login success!");
+        }
     }
 }

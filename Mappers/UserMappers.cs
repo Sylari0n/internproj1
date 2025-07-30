@@ -19,5 +19,14 @@ namespace api.Mappers
                 Email = userCreateModel.Email
             };
         }
+
+        public static User ToUserFromUserLoginDto(this UserLoginDto userLoginDto)
+        {
+            return new User
+            {
+                Username = userLoginDto.Username,
+                Password = userLoginDto.Password,
+            };
+        }
     }
 }
