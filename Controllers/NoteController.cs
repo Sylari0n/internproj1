@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Security;
 using System.Threading.Tasks;
 using api.Data;
+using api.DTOs.Note;
 using api.Enums;
 using api.Mappers;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,21 @@ namespace api.Controllers
             _context = context;
         }
 
+        [HttpPost]
+        [Route("{userId}")]
+        public IActionResult Create([FromRoute] int userId, [FromBody] NoteCreateDto noteCreateDto)
+        {
+            var noteModel = noteCreateDto.ToNoteFromNoteCreateDto();
+            noteModel.UserId = userId;
+            noteModel.DateCreated = DateTime.UtcNow;
+
+            _context.Notes.Add(noteModel);
+            _context.SaveChanges();
+
+            return Ok(noteModel);
+        }
+
+
         [HttpGet("{userId}")]
         public IActionResult GetAll([FromRoute] int userId)
         {
@@ -29,7 +45,7 @@ namespace api.Controllers
 
             if (user != null)
             {
-                if (user.Id == (int)UserRole.Admin)
+                if (user.Role == UserRole.Admin)
                 {
                     var notes = _context.Notes
                     .Select(n => n.ToNoteDto())
@@ -43,7 +59,7 @@ namespace api.Controllers
                     return Ok(notes);
                 }
 
-                else if (user.Id == (int)UserRole.User)
+                else if (user.Role == UserRole.User)
                 {
                     var notes = _context.Notes
                     .Where(n => n.UserId == userId)
@@ -52,7 +68,7 @@ namespace api.Controllers
 
                     if (notes == null || notes.Count == 0)
                     {
-                        return NotFound("No note found");
+                        return NotFound("No note found!");
                     }
 
                     return Ok(notes);
@@ -60,6 +76,59 @@ namespace api.Controllers
             }
 
             return NotFound("User does not exists!");
+        }
+
+
+        [HttpPut]
+        [Route("{userId}/{noteId}")]
+        public IActionResult Update([FromRoute] int userId, [FromRoute] int noteId, [FromBody] NoteUpdateDto noteUpdateDto)
+        {
+            var user = _context.Users.Find(userId);
+            if (user == null)
+            {
+                return NotFound("User not found!");
+            }
+
+            var note = _context.Notes.FirstOrDefault(x => x.Id == noteId);
+            if (note == null)
+            {
+                return NotFound("Note not found!");
+            }
+
+            note.Title = noteUpdateDto.Title;
+            note.Content = noteUpdateDto.Content;
+
+            _context.SaveChanges();
+
+            return Ok(note.ToNoteDto());
+        }
+
+        [HttpDelete]
+        [Route("{userId}/{noteId}")]
+        public IActionResult Delete([FromRoute] int userId, [FromRoute] int noteId)
+        {
+            var user = _context.Users.Find(userId);
+            if (user == null)
+            {
+                return NotFound("User not found!");
+            }
+            if (user.Role != UserRole.Admin)
+            {
+                return NotFound("Action is forbidden!");
+            }
+
+            var note = _context.Notes.FirstOrDefault(x => x.Id == noteId);
+
+            if (note == null)
+            {
+                return NotFound("Note not found!");
+
+            }
+
+            _context.Notes.Remove(note);
+            _context.SaveChanges();
+
+            return NoContent();
         }
     }
 }

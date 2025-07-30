@@ -132,3 +132,4 @@ C:\other\Ceng\MStaj1\proj1\api\bin\Debug\net9.0\zh-Hant\Microsoft.CodeAnalysis.W
 C:\other\Ceng\MStaj1\proj1\api\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
 C:\other\Ceng\MStaj1\proj1\api\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
 C:\other\Ceng\MStaj1\proj1\api\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\other\Ceng\MStaj1\proj1\api\obj\Debug\net9.0\api.sourcelink.json
