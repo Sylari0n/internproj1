@@ -95,12 +95,19 @@ namespace api.Controllers
                 return NotFound("Note not found!");
             }
 
-            note.Title = noteUpdateDto.Title;
-            note.Content = noteUpdateDto.Content;
+            if (user.Role == UserRole.Admin || user.Id == note.UserId)
+            {
+                note.Title = noteUpdateDto.Title;
+                note.Content = noteUpdateDto.Content;
 
-            _context.SaveChanges();
+                _context.SaveChanges();
 
-            return Ok(note.ToNoteDto());
+                return Ok(note.ToNoteDto());
+            }
+
+            return NotFound("Action is forbidden!");
+
+
         }
 
         [HttpDelete]
