@@ -20,11 +20,17 @@ namespace api.Controllers
     {
         private readonly DBContext _context;
         private readonly PasswordService _passwordService;
+        private readonly JwtService _jwtService;
 
-        public UserController(DBContext context, PasswordService passwordService)
+        public UserController(
+            DBContext context,
+            PasswordService passwordService,
+            JwtService jwtService
+            )
         {
             _context = context;
             _passwordService = passwordService;
+            _jwtService = jwtService;
         }
 
         // [HttpPost]
@@ -68,7 +74,9 @@ namespace api.Controllers
                 return Unauthorized();
             }
 
-            return Ok("Login success!");
+            var token = _jwtService.GenerateJwtToken(user);
+
+            return Ok(new {token});
         }
     }
 }

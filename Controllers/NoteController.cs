@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Security;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using api.Data;
 using api.DTOs.Note;
 using api.Enums;
 using api.Mappers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace api.Controllers
@@ -38,44 +40,91 @@ namespace api.Controllers
         }
 
 
-        [HttpGet("{userId}")]
-        public IActionResult GetAll([FromRoute] int userId)
+        // [HttpGet("{userId}")]
+        // public IActionResult GetAll([FromRoute] int userId)
+        // {
+        //     var user = _context.Users.Find(userId);
+        //     if (user != null)
+        //     {
+        //         if (user.Role == UserRole.Admin)
+        //         {
+        //             var notes = _context.Notes
+        //             .Select(n => n.ToNoteDto())
+        //             .ToList();
+
+        //             if (notes == null || notes.Count == 0)
+        //             {
+        //                 return NotFound("No note found!");
+        //             }
+
+        //             return Ok(notes);
+        //         }
+
+        //         else if (user.Role == UserRole.User)
+        //         {
+        //             var notes = _context.Notes
+        //             .Where(n => n.UserId == userId)
+        //             .Select(n => n.ToNoteDto())
+        //             .ToList();
+
+        //             if (notes == null || notes.Count == 0)
+        //             {
+        //                 return NotFound("No note found!");
+        //             }
+
+        //             return Ok(notes);
+        //         }
+        //     }
+
+        //     return NotFound("User does not exists!");
+        // }
+
+        [Authorize]
+        [HttpGet]
+        public IActionResult GetAll()
         {
-            var user = _context.Users.Find(userId);
-
-            if (user != null)
+            var userClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userClaim, out int currentUserId))
             {
-                if (user.Role == UserRole.Admin)
-                {
-                    var notes = _context.Notes
-                    .Select(n => n.ToNoteDto())
-                    .ToList();
-
-                    if (notes == null || notes.Count == 0)
-                    {
-                        return NotFound("No note found!");
-                    }
-
-                    return Ok(notes);
-                }
-
-                else if (user.Role == UserRole.User)
-                {
-                    var notes = _context.Notes
-                    .Where(n => n.UserId == userId)
-                    .Select(n => n.ToNoteDto())
-                    .ToList();
-
-                    if (notes == null || notes.Count == 0)
-                    {
-                        return NotFound("No note found!");
-                    }
-
-                    return Ok(notes);
-                }
+                return Unauthorized();
             }
 
-            return NotFound("User does not exists!");
+            var user = _context.Users.Find(currentUserId);
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            if (user.Role == UserRole.Admin)
+            {
+                var notes = _context.Notes
+                .Select(n => n.ToNoteDto())
+                .ToList();
+
+                if (notes == null || notes.Count == 0)
+                {
+                    return NotFound("No note found!");
+                }
+
+                return Ok(notes);
+            }
+
+            if (user.Role == UserRole.User)
+            {
+                var notes = _context.Notes
+                .Where(n => n.UserId == currentUserId)
+                .Select(n => n.ToNoteDto())
+                .ToList();
+
+                if (notes == null || notes.Count == 0)
+                {
+                    return NotFound("No note found!");
+                }
+
+                return Ok(notes);
+            }
+
+            return Forbid();
         }
 
 
