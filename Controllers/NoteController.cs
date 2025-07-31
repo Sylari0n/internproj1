@@ -25,20 +25,45 @@ namespace api.Controllers
             _context = context;
         }
 
+        // [HttpPost]
+        // [Route("{userId}")]
+        // public IActionResult Create([FromRoute] int userId, [FromBody] NoteCreateDto noteCreateDto)
+        // {
+        //     var noteModel = noteCreateDto.ToNoteFromNoteCreateDto();
+        //     noteModel.UserId = userId;
+        //     noteModel.DateCreated = DateTime.UtcNow;
+
+        //     _context.Notes.Add(noteModel);
+        //     _context.SaveChanges();
+
+        //     return Ok(noteModel);
+        // }
+
+        [Authorize]
         [HttpPost]
-        [Route("{userId}")]
-        public IActionResult Create([FromRoute] int userId, [FromBody] NoteCreateDto noteCreateDto)
+        public IActionResult Create([FromBody] NoteCreateDto noteCreateDto)
         {
+            var userClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userClaim, out int currentUserId))
+            {
+                return Unauthorized();
+            }
+
+            var user = _context.Users.Find(currentUserId);
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
             var noteModel = noteCreateDto.ToNoteFromNoteCreateDto();
-            noteModel.UserId = userId;
+            noteModel.UserId = currentUserId;
             noteModel.DateCreated = DateTime.UtcNow;
 
             _context.Notes.Add(noteModel);
             _context.SaveChanges();
 
-            return Ok(noteModel);
+            return Ok("Note created!");
         }
-
 
         // [HttpGet("{userId}")]
         // public IActionResult GetAll([FromRoute] int userId)
